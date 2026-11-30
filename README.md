@@ -16,6 +16,22 @@ English: MOSS prompt enhancement now lives in ToolBox, retaining the legacy work
 
 这是一个为 ComfyUI 设计的综合工具盒，旨在通过预设化、模块化的节点提升工作流的效率。
 
+## 360° 视频转交互 HTML / Save HTML
+
+`ToolBox/HTML` 下提供三个节点：
+
+- **tb-video-to-360-html**（`ToolBoxVideoTo360HTML`）：一圈环绕参考视频 → 内嵌 JPEG 帧的独立 `html: STRING` 页面，同时输出实际 `frame_count`。运行后直接在节点内预览，点击“放大预览”打开大窗口；也可离线打开导出的页面。支持左右拖动、触摸、方向键、滚轮缩放、进度条、自动旋转、复位和全屏。不需要网络、模型或外部素材文件，也不会导出中间图片。
+- **tb-preview-360-html**（`ToolBoxPreview360HTML`）：接收 `html: STRING`，提供独立的 360° 交互预览与放大窗口，不保存文件。HTML 原样传出，可继续连接 Save HTML。转换节点本身已有预览，需要单独放置预览区时再使用此节点。
+- **tb-save-html**（`ToolBoxSaveHTML`）：连接 `html`，只需设置 `directory` 和 `prefix`。相对目录位于 ComfyUI `output` 下，支持服务器绝对目录和 `~`；空目录使用 output 根目录。自动创建目录，按 `前缀_00001.html` 递增保存 UTF-8 文件，不覆盖已有文件。输出绝对 `file_path`，重复排队会另存一份。也可保存其他节点生成的 HTML 字符串。
+
+连接方式：`tb-media-library 的 path → video_path`，或 `Load Video / tb-load-video-path 的 VIDEO → video`，或 `VHS Load Video 等节点的 IMAGE → images`，然后 `html → tb-save-html`。转换节点的三种输入须三选一。路径指 **ComfyUI 服务器路径**；Docker 内使用挂载后的容器路径。
+
+只看预览时可直接运行转换节点，无需连接保存节点；已有 HTML 则连接 `tb-preview-360-html`。预览页面在独立 iframe 内运行，保留原页脚本交互，不能访问 ComfyUI 主页面；节点内与放大窗口各自控制旋转位置。更改参数后重新排队更新预览。预览内容不写入工作流 JSON，重新导入工作流后运行一次即可显示；执行缓存恢复时也会恢复预览。更新前端后需刷新浏览器。
+
+默认最多均匀抽取 120 帧，JPEG 质量 85，最长边 1024，保持比例且不放大；`max_side=0` 保留原尺寸。`start_seconds` / `end_seconds` 选取完整一圈（结束时间不含该帧，0 到末尾）。`image_fps` 仅用于 IMAGE 批次的秒数换算；VIDEO 和路径读取源帧率。原生文件 VIDEO 的时间裁剪会保留，虚拟空间裁剪及其他 VIDEO 类型通过原生解码接口处理，后者可能需要完整帧批次内存。更多帧、更高尺寸及画质会增加 HTML 体积和浏览器内存。
+
+示例保存设置：`directory=html/minimaxh3`、`prefix=orbit` → `output/html/minimaxh3/orbit_00001.html`，节点下方显示实际保存路径。[导入示例工作流](examples/html/360-video-to-html.json)，左侧集中选择素材和调整抽帧参数。页面用帧序列展示原视频已有视角，角度数字按一圈估算；不生成缺失视角，也不支持视频未包含的上下俯仰。依赖沿用 ToolBox 已有的 OpenCV、NumPy、Pillow。更新后重启 ComfyUI 加载新节点。
+
 ## 多图自由布局与图片输出
 
 `ToolBox/Image` → `tb-图像对比` / `tb-image-compare`（节点类型 `ToolBoxImageCompare`）。每个框体默认显示 `image_1`、`image_2` 等名称，点击框体中央的名称可直接修改，并随布局保存、显示在输出图片上。输入接口固定使用 `image_1` 等标识，改名不会改变输入标签或连接；框体只显示一处名称。旧版已被改动的接口标签在加载时恢复，用户自定义的框体名称保留。节点内只显示示意框、名称和尺寸，不预览原图。拖动框体自由移动，右下角调整宽高；点击置顶，方向键微调，Shift 加大步长。编辑名称时不会移动框体。

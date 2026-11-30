@@ -17,6 +17,7 @@ from .nodes.image_path_nodes import NODE_CLASS_MAPPINGS as image_path_mapping
 from .nodes.image_path_nodes import NODE_DISPLAY_NAME_MAPPINGS as image_path_display
 from .nodes.media_path_nodes import NODE_CLASS_MAPPINGS as media_path_mapping
 from .nodes.media_path_nodes import NODE_DISPLAY_NAME_MAPPINGS as media_path_display
+from .nodes.html_nodes import NODE_CLASS_MAPPINGS as html_nodes_mapping, NODE_DISPLAY_NAME_MAPPINGS as html_nodes_display
 from .nodes.prompt_nodes import NODE_CLASS_MAPPINGS as prompt_nodes_mapping
 from .nodes import prompt_routes as _prompt_routes
 from .nodes.prompt_media_nodes import NODE_CLASS_MAPPINGS as prompt_media_mapping, NODE_DISPLAY_NAME_MAPPINGS as prompt_media_display
@@ -54,6 +55,7 @@ NODE_CLASS_MAPPINGS = {
     **image_metadata_mapping,
     **image_path_mapping,
     **media_path_mapping,
+    **html_nodes_mapping,
     **prompt_nodes_mapping,
     **prompt_media_mapping,
     **skill_nodes_mapping,
@@ -70,6 +72,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **image_compare_display,
     **image_path_display,
     **media_path_display,
+    **html_nodes_display,
     **media_library_display,
     **dance_mv_display_mapping,
     **gaussian_display_mapping,

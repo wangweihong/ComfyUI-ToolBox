@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TOOLBOX_TITLE__</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}button,input{font:inherit}button{color:inherit;background:#272727;border:1px solid #494949;border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{background:#373737}button:focus-visible,input:focus-visible,#box:focus-visible{outline:2px solid #90caff;outline-offset:-3px}
+#box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;cursor:grab;touch-action:none;user-select:none}
+#box.dragging{cursor:grabbing}#frame{display:block;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;transform:scale(var(--zoom,1))}
+.tip{position:absolute;bottom:16px;margin:0 12px;padding:8px 16px;border-radius:24px;background:#000b;text-align:center;font-size:13px;pointer-events:none}
+.dragging .tip{opacity:0}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom));background:#191919;z-index:1}
+#scrub{flex:1;min-width:100px;max-width:540px;accent-color:#90caff}#status{font-size:13px;font-variant-numeric:tabular-nums;min-width:94px;text-align:center}
+@media(max-width:520px){.controls{gap:6px}button{padding:8px}#scrub{order:2;flex-basis:100%;max-width:none}.tip{font-size:12px}}
+</style>
+</head>
+<body>
+<main id="box" tabindex="0" aria-label="360 度查看器，左右拖动或使用方向键旋转，滚轮缩放">
+  <img id="frame" alt="360 度参考视图" draggable="false">
+  <div class="tip">← 左右拖动旋转 · 滚轮缩放 · 方向键逐帧 →</div>
+</main>
+<footer class="controls" aria-label="查看控制">
+  <button id="play" type="button" aria-pressed="false">自动旋转</button>
+  <button id="previous" type="button" aria-label="上一视角">←</button>
+  <input id="scrub" type="range" min="0" value="0" step="1" aria-label="旋转视角">
+  <button id="next" type="button" aria-label="下一视角">→</button>
+  <output id="status" aria-live="off"></output>
+  <button id="reset" type="button">复位</button>
+  <button id="fullscreen" type="button">全屏</button>
+</footer>
+<script>
+"use strict";
+const frames = __TOOLBOX_FRAMES__;
+const box = document.getElementById("box"), img = document.getElementById("frame");
+const scrub = document.getElementById("scrub"), status = document.getElementById("status");
+const play = document.getElementById("play");
+let current = 0, zoom = 1, pointer = null, startX = 0, startIndex = 0;
+let playing = false, animation = 0, lastTick = 0;
+scrub.max = frames.length - 1;
+function show(index) {
+  current = ((index % frames.length) + frames.length) % frames.length;
+  img.src = frames[current]; scrub.value = current;
+  status.textContent = `${current + 1} / ${frames.length} · ${Math.round(current * 360 / frames.length)}°`;
+}
+function setZoom(value) {
+  zoom = Math.max(1, Math.min(4, value)); img.style.setProperty("--zoom", zoom);
+}
+function setPlaying(value) {
+  playing = value; cancelAnimationFrame(animation); lastTick = 0;
+  play.textContent = value ? "暂停旋转" : "自动旋转";
+  play.setAttribute("aria-pressed", String(value));
+  if (value) animation = requestAnimationFrame(tick);
+}
+function tick(time) {
+  if (!playing) return;
+  if (lastTick && time - lastTick >= 80) { show(current + 1); lastTick = time; }
+  if (!lastTick) lastTick = time;
+  animation = requestAnimationFrame(tick);
+}
+box.addEventListener("pointerdown", event => {
+  if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
+  setPlaying(false); pointer = event.pointerId; startX = event.clientX; startIndex = current;
+  box.setPointerCapture(pointer); box.classList.add("dragging"); box.focus();
+});
+box.addEventListener("pointermove", event => {
+  if (event.pointerId === pointer) show(startIndex - Math.round((event.clientX - startX) / 8));
+});
+function end(event) {
+  if (event.pointerId !== pointer) return;
+  pointer = null; box.classList.remove("dragging");
+  if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+}
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(type, end);
+box.addEventListener("wheel", event => {
+  event.preventDefault(); setZoom(zoom * Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * .002));
+}, {passive:false});
+box.addEventListener("keydown", event => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End", " ", "+", "-", "0"].includes(event.key)) return;
+  event.preventDefault();
+  if (event.key === " ") { setPlaying(!playing); return; }
+  setPlaying(false);
+  if (event.key === "ArrowLeft") show(current - 1);
+  if (event.key === "ArrowRight") show(current + 1);
+  if (event.key === "Home") show(0);
+  if (event.key === "End") show(frames.length - 1);
+  if (event.key === "+") setZoom(zoom * 1.2);
+  if (event.key === "-") setZoom(zoom / 1.2);
+  if (event.key === "0") { show(0); setZoom(1); }
+});
+scrub.addEventListener("input", () => { setPlaying(false); show(Number(scrub.value)); });
+document.getElementById("previous").onclick = () => { setPlaying(false); show(current - 1); };
+document.getElementById("next").onclick = () => { setPlaying(false); show(current + 1); };
+play.onclick = () => setPlaying(!playing);
+document.getElementById("reset").onclick = () => { setPlaying(false); show(0); setZoom(1); };
+document.getElementById("fullscreen").onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch { /* Remain usable when the browser does not offer fullscreen. */ }
+};
+document.addEventListener("visibilitychange", () => { if (document.hidden) setPlaying(false); });
+show(0);
+</script>
+</body>
+</html>
