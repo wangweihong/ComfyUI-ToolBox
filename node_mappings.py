@@ -85,6 +85,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     # latent size
     "ToolBoxLatentSize": "tb-latent-size",
     "ToolBoxLatentSizeAuto": "tb-latent-size-auto",
+    "ToolBoxLongestSizeAuto": "tb-longest-size-auto",
     # video compare
     "ParallelVideoComparison": "tb-video-comparison",
     # text

@@ -606,5 +606,23 @@
         "name": "元数据 JSON"
       }
     }
+  },
+  "ToolBoxLongestSizeAuto": {
+    "display_name": "tb-longest-size-auto",
+    "description": "读取图像宽高，按所选放大/缩小倍数计算等比缩放后的长边，并输出框体、宽高与总像素预览。",
+    "inputs": {
+      "scale": { "name": "放大/缩小比例" },
+      "custom_scale": { "name": "自定义倍数" },
+      "alignment": { "name": "像素对齐" },
+      "image": { "name": "参考图像" },
+      "source_width": { "name": "手动宽度" },
+      "source_height": { "name": "手动高度" }
+    },
+    "outputs": {
+      "0": { "name": "长边" },
+      "1": { "name": "宽度" },
+      "2": { "name": "高度" },
+      "3": { "name": "尺寸说明" }
+    }
   }
 }

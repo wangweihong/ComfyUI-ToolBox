@@ -228,7 +228,96 @@ class ToolBoxLatentSizeAuto:
         return {"ui": {"text": [info]}, "result": (result_width, result_height, matched, info)}
 
 
+SCALE_PRESETS = ["0.25×", "0.5×", "0.75×", "1×", "1.25×", "1.5×", "2×", "2.5×", "3×", "4×", "6×", "8×"]
+CUSTOM_SCALE = "自定义倍数"
+
+
+class ToolBoxLongestSizeAuto:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "scale": ([*SCALE_PRESETS, CUSTOM_SCALE], {
+                    "default": "2×",
+                    "tooltip": "放大/缩小比例：宽高同时乘以该倍数，<1 为缩小、>1 为放大；长边随之等比变化。",
+                }),
+                "custom_scale": ("FLOAT", {
+                    "default": 2.0, "min": 0.05, "max": 16.0, "step": 0.05,
+                    "tooltip": "仅在「自定义倍数」时生效。例如 1.37 表示长边变为原来的 1.37 倍。",
+                }),
+                "alignment": (["1", "8", "16", "32", "64"], {
+                    "default": "8",
+                    "tooltip": "输出宽高的像素对齐步长；越大越容易喂给需要 8/16/32 对齐的采样节点。",
+                }),
+            },
+            "optional": {
+                "image": ("IMAGE", {
+                    "tooltip": "接入图像后自动读取宽高计算长边；未连接时使用下方手动宽高（仅用于预览/占位）。",
+                }),
+                "source_width": ("INT", {
+                    "default": 1024, "min": 1, "max": MAX_DIMENSION,
+                    "tooltip": "未连接 image 时使用；连接后以图像实际宽高为准。",
+                }),
+                "source_height": ("INT", {
+                    "default": 1024, "min": 1, "max": MAX_DIMENSION,
+                    "tooltip": "未连接 image 时使用；连接后以图像实际宽高为准。",
+                }),
+            },
+        }
+
+    RETURN_TYPES = ("INT", "INT", "INT", "STRING")
+    RETURN_NAMES = ("长边", "宽度", "高度", "尺寸说明")
+    FUNCTION = "execute"
+    CATEGORY = "eazy-toolbox"
+    DESCRIPTION = "按所选放大/缩小倍数，把输入图等比缩放后的长边输出为整数，方便直接接「输出长边」一类参数。"
+
+    def execute(self, scale, custom_scale=2.0, alignment="8",
+                image=None, source_width=1024, source_height=1024):
+        width, height = positive_integer(source_width, "source_width"), positive_integer(source_height, "source_height")
+        if image is not None:
+            shape = getattr(image, "shape", ())
+            if len(shape) != 4 or any(int(value) <= 0 for value in shape):
+                raise ValueError("image 必须是非空的 ComfyUI IMAGE（批次、高、宽、通道）。")
+            source_height, source_width = int(shape[1]), int(shape[2])
+            width, height = source_width, source_height
+
+        if scale == CUSTOM_SCALE:
+            factor = custom_scale
+            if (isinstance(factor, bool) or not isinstance(factor, (int, float))
+                    or not math.isfinite(factor) or not 0.05 <= factor <= 16.0):
+                raise ValueError("custom_scale 必须是 0.05–16 的有限数值。")
+            label = f"×{factor:g}"
+        elif scale in SCALE_PRESETS:
+            factor = float(scale.rstrip("×"))
+            label = scale
+        else:
+            raise ValueError("请选择有效的放大/缩小比例。")
+
+        if alignment not in ("1", "8", "16", "32", "64"):
+            raise ValueError("alignment 必须为 1、8、16、32 或 64。")
+        step = int(alignment)
+
+        target_long = max(width, height) * factor
+        result_width = max(step, int(round(width * factor / step)) * step)
+        result_height = max(step, int(round(height * factor / step)) * step)
+        long_edge = max(result_width, result_height)
+        if long_edge > MAX_DIMENSION:
+            raise ValueError(f"缩放后长边 {long_edge} 超过 {MAX_DIMENSION}；请降低比例。")
+
+        pixels = result_width * result_height
+        mode = "缩小" if factor < 1 else ("放大" if factor > 1 else "原尺寸")
+        info = (
+            f"原图 {width}×{height}；{mode} {label}\n"
+            f"长边 {target_long:.0f} → 输出 {result_width}×{result_height}"
+            f"（{step} 像素对齐，长边 {long_edge}）\n"
+            f"约 {pixels / 10000:.1f} 万像素（{pixels / 1000000:.2f} MP）"
+        )
+        return {"ui": {"text": [info], "size": [result_width, result_height, long_edge]},
+                "result": (long_edge, result_width, result_height, info)}
+
+
 NODE_CLASS_MAPPINGS = {
     "ToolBoxLatentSize": ToolBoxLatentSize,
     "ToolBoxLatentSizeAuto": ToolBoxLatentSizeAuto,
+    "ToolBoxLongestSizeAuto": ToolBoxLongestSizeAuto,
 }

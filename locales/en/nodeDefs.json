@@ -597,5 +597,23 @@
         "name": "Metadata JSON"
       }
     }
+  },
+  "ToolBoxLongestSizeAuto": {
+    "display_name": "tb-longest-size-auto",
+    "description": "Reads the image size, scales it by the chosen zoom factor and outputs the resulting long edge with a box preview of width, height and total pixels.",
+    "inputs": {
+      "scale": { "name": "zoom factor" },
+      "custom_scale": { "name": "custom factor" },
+      "alignment": { "name": "pixel alignment" },
+      "image": { "name": "reference image" },
+      "source_width": { "name": "manual width" },
+      "source_height": { "name": "manual height" }
+    },
+    "outputs": {
+      "0": { "name": "long edge" },
+      "1": { "name": "width" },
+      "2": { "name": "height" },
+      "3": { "name": "size info" }
+    }
   }
 }
